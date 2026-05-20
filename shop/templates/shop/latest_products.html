@@ -1,0 +1,15 @@
+{% if latest_products %}
+<div style="margin-top: 40px;">
+  <h3 style="font-size:1.1rem; color:#1a1a2e; margin-bottom:12px;">Новинки</h3>
+  <ul style="list-style:none; display:flex; flex-wrap:wrap; gap:10px;">
+    {% for p in latest_products %}
+    <li>
+      <a href="{% url 'product_detail' p.slug %}"
+         style="text-decoration:none; color:#e94560; font-size:0.9rem;">
+        {{ p.name }} — {{ p.price|floatformat:0 }} ₽
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}

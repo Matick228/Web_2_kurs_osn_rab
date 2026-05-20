@@ -1,0 +1,171 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}{{ product.name }} — ГарнитураМаркет{% endblock %}
+
+{% block content %}
+<style>
+  .breadcrumb { font-size: 0.85rem; color: #888; margin-bottom: 20px; }
+  .breadcrumb a { color: #e94560; text-decoration: none; }
+  .breadcrumb a:hover { text-decoration: underline; }
+
+  .detail-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  @media (max-width: 700px) { .detail-layout { grid-template-columns: 1fr; } }
+
+  .gallery { display: flex; flex-direction: column; gap: 12px; }
+  .gallery-main { width: 100%; height: 320px; background: #eee; border-radius: 8px;
+                  display: flex; align-items: center; justify-content: center;
+                  font-size: 4rem; color: #ccc; overflow: hidden; }
+  .gallery-main img { width: 100%; height: 100%; object-fit: cover; }
+  .gallery-thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .gallery-thumbs img { width: 70px; height: 70px; object-fit: cover;
+                        border-radius: 4px; cursor: pointer; border: 2px solid transparent; }
+  .gallery-thumbs img:hover { border-color: #e94560; }
+
+  .info h1 { font-size: 1.6rem; color: #1a1a2e; margin-bottom: 12px; }
+  .info .price { font-size: 2rem; font-weight: bold; color: #e94560; margin-bottom: 16px; }
+  .info .meta { font-size: 0.9rem; color: #666; margin-bottom: 8px; }
+  .info .meta strong { color: #333; }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 12px;
+           font-size: 0.8rem; background: #e8f5e9; color: #2e7d32; margin: 2px; }
+  .badge-stock-ok  { background: #e8f5e9; color: #2e7d32; }
+  .badge-stock-no  { background: #fce4e4; color: #c62828; }
+
+  .description { margin-top: 20px; line-height: 1.7; color: #444; font-size: 0.95rem; }
+
+  .section { margin-top: 40px; }
+  .section h2 { font-size: 1.2rem; color: #1a1a2e; margin-bottom: 16px;
+                padding-bottom: 8px; border-bottom: 2px solid #e94560; }
+
+  .specs-table { width: 100%; border-collapse: collapse; background: #fff;
+                 border-radius: 8px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+  .specs-table td { padding: 10px 16px; font-size: 0.9rem; border-bottom: 1px solid #f0f0f0; }
+  .specs-table tr:last-child td { border-bottom: none; }
+  .specs-table td:first-child { font-weight: bold; color: #555; width: 40%; background: #fafafa; }
+
+  .reviews-list { display: flex; flex-direction: column; gap: 16px; }
+  .review-card { background: #fff; border-radius: 8px; padding: 16px;
+                 box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+  .review-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .review-author { font-weight: bold; font-size: 0.9rem; }
+  .stars { color: #f5a623; }
+  .review-date { font-size: 0.8rem; color: #aaa; }
+  .review-text { font-size: 0.9rem; color: #555; line-height: 1.6; }
+</style>
+
+<!-- Хлебные крошки -->
+<div class="breadcrumb">
+  <a href="{% url 'product_list' %}">Каталог</a>
+  {% if product.category %} &rsaquo; {{ product.category }}{% endif %}
+  &rsaquo; {{ product.name }}
+</div>
+
+<!-- Основной блок -->
+<div class="detail-layout">
+
+  <!-- Галерея -->
+  <div class="gallery">
+    <div class="gallery-main">
+      {% if product.images.first %}
+        <img src="{{ product.images.first.image.url }}"
+             alt="{{ product.images.first.alt|default:product.name }}">
+      {% else %}
+        🎧
+      {% endif %}
+    </div>
+    {% if product.images.count > 1 %}
+    <div class="gallery-thumbs">
+      {% for img in product.images.all %}
+        <img src="{{ img.image.url }}" alt="{{ img.alt }}">
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Информация -->
+  <div class="info">
+    <h1>{{ product.name }}</h1>
+    <div class="price">{{ product.price|floatformat:0 }} ₽</div>
+
+    {% if product.brand %}
+    <div class="meta"><strong>Бренд:</strong> {{ product.brand }}</div>
+    {% endif %}
+    {% if product.category %}
+    <div class="meta"><strong>Категория:</strong> {{ product.category }}</div>
+    {% endif %}
+    <div class="meta">
+      <strong>Статус:</strong>
+      {% if product.stock > 0 %}
+        <span class="badge badge-stock-ok">В наличии ({{ product.stock }} шт.)</span>
+      {% else %}
+        <span class="badge badge-stock-no">Нет в наличии</span>
+      {% endif %}
+    </div>
+    <div class="meta"><strong>Добавлен:</strong> {{ product.created_at|date:"d.m.Y" }}</div>
+
+    {% if product.tags.all %}
+    <div class="meta" style="margin-top:10px;">
+      {% for tag in product.tags.all %}
+        <span class="badge">{{ tag }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if product.description %}
+    <div class="description">{{ product.description }}</div>
+    {% endif %}
+
+    <div style="margin-top:24px;">
+      <a href="{% url 'product_list' %}" class="btn btn-secondary">&larr; Назад к каталогу</a>
+    </div>
+  </div>
+</div>
+
+<!-- Характеристики -->
+{% if product.specifications.all %}
+<div class="section">
+  <h2>Характеристики</h2>
+  <table class="specs-table">
+    {% for spec in product.specifications.all %}
+    <tr>
+      <td>{{ spec.name }}</td>
+      <td>{{ spec.value }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+<!-- Отзывы -->
+<div class="section">
+  <h2>Отзывы
+    {% if product.reviews.count %}
+      <span style="font-size:0.85rem; font-weight:normal; color:#888;">({{ product.reviews.count }})</span>
+    {% endif %}
+  </h2>
+  {% if product.reviews.all %}
+  <div class="reviews-list">
+    {% for review in product.reviews.all %}
+    <div class="review-card">
+      <div class="review-header">
+        <div>
+          <span class="review-author">
+            {% if review.customer %}{{ review.customer.user.username }}{% else %}Аноним{% endif %}
+          </span>
+          <span class="stars">
+            {% for i in "12345" %}{% if forloop.counter <= review.rating %}★{% else %}☆{% endif %}{% endfor %}
+          </span>
+        </div>
+        <span class="review-date">{{ review.created_at|date:"d.m.Y" }}</span>
+      </div>
+      {% if review.comment %}
+      <div class="review-text">{{ review.comment }}</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p style="color:#aaa;">Отзывов пока нет.</p>
+  {% endif %}
+</div>
+{% endblock %}

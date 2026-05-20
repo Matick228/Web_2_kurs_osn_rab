@@ -1,0 +1,51 @@
+{% extends 'shop/base.html' %}
+
+{% block title %}Регистрация — ГарнитураМаркет{% endblock %}
+
+{% block content %}
+<style>
+  .auth-wrap { max-width: 480px; margin: 40px auto; }
+  .auth-card { background: #fff; border-radius: 8px;
+               box-shadow: 0 4px 16px rgba(0,0,0,.1); padding: 36px; }
+  .auth-card h2 { font-size: 1.4rem; color: #1a1a2e; margin-bottom: 24px; text-align: center; }
+  .form-group { margin-bottom: 18px; }
+  .form-group label { display: block; font-size: 0.9rem; font-weight: bold;
+                      color: #555; margin-bottom: 6px; }
+  .form-group input { width: 100%; padding: 10px 14px; border: 1px solid #ddd;
+                      border-radius: 4px; font-size: 0.95rem; outline: none; }
+  .form-group input:focus { border-color: #e94560; box-shadow: 0 0 0 2px rgba(233,69,96,.15); }
+  .help-text { font-size: 0.8rem; color: #888; margin-top: 4px; }
+  .errorlist { color: #c62828; font-size: 0.85rem; margin-top: 4px; list-style: none; }
+  .btn-block { width: 100%; padding: 12px; font-size: 1rem; margin-top: 8px; }
+  .auth-footer { text-align: center; margin-top: 20px; font-size: 0.9rem; color: #666; }
+  .auth-footer a { color: #e94560; text-decoration: none; }
+  .auth-footer a:hover { text-decoration: underline; }
+</style>
+
+<div class="auth-wrap">
+  <div class="auth-card">
+    <h2>📝 Регистрация</h2>
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+      <div class="form-group">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}
+          <div class="help-text">{{ field.help_text }}</div>
+        {% endif %}
+        {% if field.errors %}
+          <ul class="errorlist">
+            {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary btn-block">Зарегистрироваться</button>
+    </form>
+    <div class="auth-footer">
+      Уже есть аккаунт? <a href="{% url 'login' %}">Войти</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

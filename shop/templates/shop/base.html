@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}ГарнитураМаркет{% endblock %}</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f4f4f4; color: #333; }
+
+    /* ── Шапка ── */
+    header { background: #1a1a2e; color: #fff; padding: 14px 32px;
+             display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 1.4rem; letter-spacing: 1px; }
+    header nav a { color: #ccc; text-decoration: none; margin-left: 20px; font-size: 0.9rem; }
+    header nav a:hover { color: #fff; }
+
+    /* ── Контент ── */
+    .container { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
+
+    /* ── Кнопки ── */
+    .btn { display: inline-block; padding: 8px 18px; border-radius: 4px;
+           text-decoration: none; font-size: 0.9rem; border: none; cursor: pointer; }
+    .btn-primary   { background: #e94560; color: #fff; }
+    .btn-primary:hover { background: #c73652; }
+    .btn-secondary { background: #444; color: #fff; }
+    .btn-secondary:hover { background: #222; }
+
+    /* ── Подвал ── */
+    footer { text-align: center; padding: 20px; color: #888; font-size: 0.8rem; margin-top: 40px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🎧 ГарнитураМаркет</h1>
+  <nav>
+    <a href="{% url 'product_list' %}">Каталог</a>
+    {% if user.is_authenticated %}
+      <a href="{% url 'logout' %}">Выйти ({{ user.username }})</a>
+    {% else %}
+      <a href="{% url 'login' %}">Войти</a>
+      <a href="{% url 'register' %}">Регистрация</a>
+    {% endif %}
+  </nav>
+</header>
+
+<div class="container">
+  {% block content %}{% endblock %}
+</div>
+
+<footer>&copy; 2025 ГарнитураМаркет. Все права защищены.</footer>
+</body>
+</html>
