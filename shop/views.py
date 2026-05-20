@@ -58,26 +58,38 @@ def product_list(request):
 def product_detail(request, slug):
     """
     Страница товара с формой отзыва.
-    Демонстрирует select_related() и prefetch_related() с вложенными связями.
+    Демонстрирует select_related(), prefetch_related() и сеансы Django.
     """
     product = get_object_or_404(
-        # select_related для FK — Category и Brand
-        Product.objects.select_related("category", "brand")
-        # prefetch_related для M2M и обратных FK с вложенностью
-        .prefetch_related(
+        Product.objects.select_related("category", "brand").prefetch_related(
             "tags",
             "images",
             "specifications",
-            "reviews__customer__user",  # вложенный prefetch через __
+            "reviews__customer__user",
         ),
         slug=slug,
     )
+
+    # ── Сеанс: история просмотренных товаров ──────────────────────────────
+    history = request.session.get("recently_viewed", [])
+    if slug in history:
+        history.remove(slug)
+    history.insert(0, slug)  # текущий товар — первым
+    request.session["recently_viewed"] = history[:6]  # храним последние 6
+
+    # Загружаем объекты для показа (без текущего товара)
+    other_slugs = [s for s in history if s != slug]
+    recently_viewed = Product.objects.filter(slug__in=other_slugs).select_related(
+        "category"
+    )
+
     review_form = ReviewForm()
     return render(
         request,
         "shop/product_detail.html",
         {
             "product": product,
+            "recently_viewed": recently_viewed,
             "review_form": review_form,
         },
     )
@@ -169,9 +181,9 @@ def category_list(request):
     Список категорий.
     Демонстрирует prefetch_related() для обратного FK (products).
     """
-    categories = Category.objects.prefetch_related(
-        "products"
-    ).order_by("name")  # prefetch обратного FK
+    categories = Category.objects.prefetch_related("products").order_by(
+        "name"
+    )  # prefetch обратного FK
     return render(
         request,
         "shop/category_list.html",
