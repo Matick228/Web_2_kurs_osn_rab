@@ -13,17 +13,14 @@ from .models import Category, Customer, Product
 
 
 def product_list(request):
-    """
-    Список доступных товаров с пагинацией.
-    Демонстрирует select_related() и prefetch_related().
-    """
+
     products = (
         Product.objects.available()
         .filter(price__lte=20000)
         .exclude(stock=0)
-        # select_related() — JOIN для ForeignKey полей (1 запрос вместо N)
+        # select_related()
         .select_related("category", "brand")
-        # prefetch_related() — отдельный запрос для M2M и обратных FK
+        # prefetch_related()
         .prefetch_related("tags", "images")
         .order_by("-created_at")
     )
@@ -70,14 +67,14 @@ def product_detail(request, slug):
         slug=slug,
     )
 
-    # ── Сеанс: история просмотренных товаров ──────────────────────────────
+    #  история просмотра товаров
     history = request.session.get("recently_viewed", [])
     if slug in history:
         history.remove(slug)
     history.insert(0, slug)  # текущий товар — первым
     request.session["recently_viewed"] = history[:6]  # храним последние 6
 
-    # Загружаем объекты для показа (без текущего товара)
+    
     other_slugs = [s for s in history if s != slug]
     recently_viewed = Product.objects.filter(slug__in=other_slugs).select_related(
         "category"
