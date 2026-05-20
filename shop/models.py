@@ -1,10 +1,29 @@
 from django.contrib.auth.models import User
 from django.db import models
+from django.utils.text import slugify
+
+# ─── Менеджер ──────────────────────────────────────────────────────────────
 
 
 class ProductManager(models.Manager):
     def available(self):
         return self.filter(available=True)
+
+
+# ─── Вспомогательная функция для авто-slug ─────────────────────────────────
+
+
+def _unique_slug(model_class, name, current_pk=None):
+    """Генерирует уникальный slug из name. Если slug занят — добавляет счётчик."""
+    base = slugify(name, allow_unicode=True)
+    slug, counter = base, 1
+    while model_class.objects.filter(slug=slug).exclude(pk=current_pk).exists():
+        slug = f"{base}-{counter}"
+        counter += 1
+    return slug
+
+
+# ─── Категория ─────────────────────────────────────────────────────────────
 
 
 class Category(models.Model):
@@ -14,9 +33,20 @@ class Category(models.Model):
     class Meta:
         verbose_name = "Категория"
         verbose_name_plural = "Категории"
+        ordering = ["name"]
 
     def __str__(self):
         return self.name
+
+    # ── Метод save() в модели ──────────────────────────────────────────────
+    def save(self, *args, **kwargs):
+        """Автоматически генерирует slug из name, если поле не заполнено."""
+        if not self.slug:
+            self.slug = _unique_slug(Category, self.name, self.pk)
+        super().save(*args, **kwargs)
+
+
+# ─── Бренд ─────────────────────────────────────────────────────────────────
 
 
 class Brand(models.Model):
@@ -31,6 +61,9 @@ class Brand(models.Model):
         return self.name
 
 
+# ─── Тег ───────────────────────────────────────────────────────────────────
+
+
 class Tag(models.Model):
     name = models.CharField("Название тега", max_length=50, unique=True)
 
@@ -40,6 +73,9 @@ class Tag(models.Model):
 
     def __str__(self):
         return self.name
+
+
+# ─── Товар ─────────────────────────────────────────────────────────────────
 
 
 class Product(models.Model):
@@ -53,6 +89,7 @@ class Product(models.Model):
         Category,
         on_delete=models.SET_NULL,
         null=True,
+        blank=True,
         related_name="products",
         verbose_name="Категория",
     )
@@ -60,10 +97,18 @@ class Product(models.Model):
         Brand,
         on_delete=models.SET_NULL,
         null=True,
+        blank=True,
         related_name="products",
         verbose_name="Бренд",
     )
-    tags = models.ManyToManyField(Tag, blank=True, verbose_name="Теги")
+    # ── ManyToManyField с параметром through ──────────────────────────────
+    tags = models.ManyToManyField(
+        Tag,
+        through="ProductTag",
+        through_fields=("product", "tag"),  # явно указываем поля связи
+        blank=True,
+        verbose_name="Теги",
+    )
     created_at = models.DateTimeField("Дата добавления", auto_now_add=True)
     updated_at = models.DateTimeField("Дата обновления", auto_now=True)
 
@@ -77,9 +122,52 @@ class Product(models.Model):
     def __str__(self):
         return self.name
 
+    # ── Метод save() в модели ──────────────────────────────────────────────
+    def save(self, *args, **kwargs):
+        """Автоматически генерирует slug из name, если поле не заполнено."""
+        if not self.slug:
+            self.slug = _unique_slug(Product, self.name, self.pk)
+        super().save(*args, **kwargs)
+
     @property
     def in_stock_display(self):
         return self.stock > 0
+
+
+# ─── Промежуточная таблица M2M (through) ───────────────────────────────────
+
+
+class ProductTag(models.Model):
+    """
+    Явная промежуточная модель для ManyToManyField Product.tags.
+    Позволяет хранить дополнительные данные о связи (дата добавления тега).
+    Используется через параметр through= в Product.tags.
+    """
+
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE,
+        related_name="product_tags",
+        verbose_name="Товар",
+    )
+    tag = models.ForeignKey(
+        Tag,
+        on_delete=models.CASCADE,
+        related_name="product_tags",
+        verbose_name="Тег",
+    )
+    added_at = models.DateTimeField("Дата добавления тега", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Тег товара"
+        verbose_name_plural = "Теги товаров"
+        unique_together = ("product", "tag")
+
+    def __str__(self):
+        return f"{self.tag.name} → {self.product.name}"
+
+
+# ─── Изображение товара ────────────────────────────────────────────────────
 
 
 class ProductImage(models.Model):
@@ -95,6 +183,9 @@ class ProductImage(models.Model):
 
     def __str__(self):
         return f"Фото: {self.product.name}"
+
+
+# ─── Характеристика товара ─────────────────────────────────────────────────
 
 
 class Specification(models.Model):
@@ -115,6 +206,9 @@ class Specification(models.Model):
         return f"{self.name}: {self.value} (для {self.product.name})"
 
 
+# ─── Покупатель ────────────────────────────────────────────────────────────
+
+
 class Customer(models.Model):
     user = models.OneToOneField(
         User,
@@ -131,6 +225,9 @@ class Customer(models.Model):
 
     def __str__(self):
         return f"Покупатель: {self.user.username}"
+
+
+# ─── Заказ ─────────────────────────────────────────────────────────────────
 
 
 class Order(models.Model):
@@ -169,6 +266,9 @@ class Order(models.Model):
         return hasattr(self, "payment")
 
 
+# ─── Позиция заказа ────────────────────────────────────────────────────────
+
+
 class OrderItem(models.Model):
     order = models.ForeignKey(
         Order, on_delete=models.CASCADE, related_name="items", verbose_name="Заказ"
@@ -189,6 +289,9 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return f"{self.product.name} x {self.quantity}"
+
+
+# ─── Оплата ────────────────────────────────────────────────────────────────
 
 
 class Payment(models.Model):
@@ -214,6 +317,9 @@ class Payment(models.Model):
         return f"Оплата заказа №{self.order.id}"
 
 
+# ─── Отзыв ─────────────────────────────────────────────────────────────────
+
+
 class Review(models.Model):
     product = models.ForeignKey(
         Product, on_delete=models.CASCADE, related_name="reviews", verbose_name="Товар"
@@ -222,6 +328,7 @@ class Review(models.Model):
         Customer,
         on_delete=models.SET_NULL,
         null=True,
+        blank=True,
         related_name="reviews",
         verbose_name="Покупатель",
     )
@@ -238,6 +345,9 @@ class Review(models.Model):
 
     def __str__(self):
         return f"Отзыв на {self.product.name} ({self.rating}/5)"
+
+
+# ─── Поставщик ─────────────────────────────────────────────────────────────
 
 
 class Supplier(models.Model):

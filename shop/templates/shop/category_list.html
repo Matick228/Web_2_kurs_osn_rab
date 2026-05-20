@@ -1,0 +1,48 @@
+{% extends 'shop/base.html' %}
+{% block title %}Категории — ГарнитураМаркет{% endblock %}
+{% block content %}
+
+<div class="page-actions">
+  <h2>Категории товаров</h2>
+  <a href="{% url 'category_create' %}" class="btn btn-primary">+ Создать категорию</a>
+</div>
+
+{% if categories %}
+<table class="table">
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Название</th>
+      <th>URL-slug</th>
+      <th>Товаров</th>
+      <th style="width:160px;">Действия</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for category in categories %}
+    <tr>
+      <td>{{ forloop.counter }}</td>
+      <td><strong>{{ category.name }}</strong></td>
+      <td><code style="background:#f0f0f0; padding:2px 6px; border-radius:3px;">{{ category.slug }}</code></td>
+      <td>
+        <span style="background:#e8f5e9; color:#2e7d32; padding:2px 8px; border-radius:12px; font-size:0.85rem;">
+          {{ category.products.count }}
+        </span>
+      </td>
+      <td>
+        <div style="display:flex; gap:6px;">
+          <a href="{% url 'category_edit' category.pk %}" class="btn btn-secondary btn-sm">✏ Изм.</a>
+          <a href="{% url 'category_delete' category.pk %}" class="btn btn-danger btn-sm">🗑</a>
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div style="text-align:center; padding:60px 0; color:#aaa;">
+  <p style="font-size:1.1rem;">Категорий пока нет</p>
+  <a href="{% url 'category_create' %}" class="btn btn-primary" style="margin-top:16px;">Создать первую</a>
+</div>
+{% endif %}
+{% endblock %}

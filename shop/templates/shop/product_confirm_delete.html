@@ -1,0 +1,26 @@
+{% extends 'shop/base.html' %}
+{% block title %}Удаление товара — ГарнитураМаркет{% endblock %}
+{% block content %}
+
+<div class="page-actions">
+  <h2>Удаление товара</h2>
+  <a href="{% url 'product_detail' product.slug %}" class="btn btn-secondary">← Назад</a>
+</div>
+
+<div class="danger-zone">
+  <h2>⚠ Подтверждение удаления</h2>
+  <p>
+    Вы собираетесь удалить товар:<br>
+    <strong style="font-size:1.1rem; color:#1a1a2e;">{{ product.name }}</strong><br>
+    <span style="color:#888; font-size:0.9rem;">Цена: {{ product.price|floatformat:0 }} ₽ · {{ product.category }}</span>
+  </p>
+  <p style="color:#c62828; font-size:0.9rem;">Это действие необратимо. Все связанные данные будут удалены.</p>
+  <form method="post" style="display:inline;">
+    {% csrf_token %}
+    <div class="btn-row" style="justify-content:center;">
+      <button type="submit" class="btn btn-danger">Да, удалить</button>
+      <a href="{% url 'product_detail' product.slug %}" class="btn btn-secondary">Отмена</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

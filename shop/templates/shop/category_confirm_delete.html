@@ -1,0 +1,29 @@
+{% extends 'shop/base.html' %}
+{% block title %}Удаление категории — ГарнитураМаркет{% endblock %}
+{% block content %}
+
+<div class="page-actions">
+  <h2>Удаление категории</h2>
+  <a href="{% url 'category_list' %}" class="btn btn-secondary">← К категориям</a>
+</div>
+
+<div class="danger-zone">
+  <h2>⚠ Подтверждение удаления</h2>
+  <p>
+    Вы собираетесь удалить категорию:<br>
+    <strong style="font-size:1.1rem; color:#1a1a2e;">{{ category.name }}</strong><br>
+    <span style="color:#888; font-size:0.9rem;">Slug: {{ category.slug }}</span>
+  </p>
+  <p style="color:#888; font-size:0.9rem; margin-bottom:16px;">
+    Связанные товары не будут удалены — их поле «категория» станет пустым.
+  </p>
+  <p style="color:#c62828; font-size:0.9rem;">Это действие необратимо.</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="btn-row" style="justify-content:center;">
+      <button type="submit" class="btn btn-danger">Да, удалить</button>
+      <a href="{% url 'category_list' %}" class="btn btn-secondary">Отмена</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
