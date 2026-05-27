@@ -18,6 +18,10 @@ urlpatterns = [
     path("categories/<int:pk>/delete/", views.category_delete, name="category_delete"),
     # ── Отзывы ─────────────────────────────────────────────────────────────
     path("products/<slug:slug>/review/", views.review_add, name="review_add"),
+    # ── Поиск и поставщики ────────────────────────────────────────────────
+    path("search/", views.product_search, name="product_search"),
+    path("suppliers/", views.supplier_list, name="supplier_list"),
+    path("suppliers/add/", views.supplier_create, name="supplier_create"),
     # ── Аутентификация ─────────────────────────────────────────────────────
     path("register/", views.register, name="register"),
     path(

@@ -1,0 +1,99 @@
+{% extends 'shop/base.html' %}
+{% block title %}Поставщики — ГарнитураМаркет{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <h2>🏭 Поставщики</h2>
+  <a href="{% url 'supplier_create' %}" class="btn btn-primary">+ Добавить поставщика</a>
+</div>
+
+{# ─── QuerySet-методы ────────────────────────────────────────────────── #}
+<div style="background:#fff;border-radius:8px;padding:20px;margin-bottom:24px;box-shadow:0 2px 8px rgba(0,0,0,0.07);">
+  <h3 style="color:#1a1a2e;margin-bottom:14px;font-size:1rem;">📊 QuerySet-методы</h3>
+  <table class="table" style="font-size:0.88rem;">
+    <thead>
+      <tr><th>Метод</th><th>Код</th><th>Результат</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>count()</strong></td>
+        <td><code>Supplier.objects.all().count()</code></td>
+        <td><strong>{{ total }}</strong></td>
+      </tr>
+      <tr>
+        <td><strong>exists()</strong></td>
+        <td><code>Supplier.objects.all().exists()</code></td>
+        <td><strong>{{ has_suppliers }}</strong></td>
+      </tr>
+      <tr>
+        <td><strong>Limiting [:5]</strong></td>
+        <td><code>Supplier.objects.order_by("-id")[:5]</code></td>
+        <td>показаны последние {{ suppliers|length }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  {# values() #}
+  <p style="font-weight:bold;margin:14px 0 6px;">
+    <code>Supplier.objects.values("name", "contact_email", "website")[:5]</code>:
+  </p>
+  <ul style="padding-left:20px;margin-bottom:14px;">
+    {% for d in supplier_dicts %}
+      <li style="font-family:monospace;font-size:0.82rem;">{{ d }}</li>
+    {% empty %}
+      <li style="color:#888;">— нет данных —</li>
+    {% endfor %}
+  </ul>
+
+  {# values_list(flat=True) #}
+  <p style="font-weight:bold;margin-bottom:6px;">
+    <code>Supplier.objects.values_list("name", flat=True)</code>:
+  </p>
+  <p style="font-family:monospace;font-size:0.82rem;padding-left:20px;">
+    {% if supplier_names %}
+      [ {% for name in supplier_names %}"{{ name }}"{% if not forloop.last %}, {% endif %}{% endfor %} ]
+    {% else %}
+      — нет данных —
+    {% endif %}
+  </p>
+</div>
+
+{# ─── Таблица поставщиков ────────────────────────────────────────────── #}
+{% if has_suppliers %}
+<table class="table">
+  <thead>
+    <tr>
+      <th>Название</th>
+      <th>Email</th>
+      <th>Телефон</th>
+      <th>Сайт (URLField)</th>
+      <th>Договор (FileField)</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for s in suppliers %}
+    <tr>
+      <td><strong>{{ s.name }}</strong></td>
+      <td>{{ s.contact_email|default:"—" }}</td>
+      <td>{{ s.phone|default:"—" }}</td>
+      <td>
+        {% if s.website %}
+          <a href="{{ s.website }}" target="_blank" rel="noopener">{{ s.website|truncatechars:30 }}</a>
+        {% else %}—{% endif %}
+      </td>
+      <td>
+        {% if s.document %}
+          <a href="{{ s.document.url }}" target="_blank">📄 {{ s.document.name|truncatechars:25 }}</a>
+        {% else %}—{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="alert alert-info">
+  Поставщиков пока нет.
+  <a href="{% url 'supplier_create' %}">Добавить первого →</a>
+</div>
+{% endif %}
+{% endblock %}

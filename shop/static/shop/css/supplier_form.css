@@ -1,0 +1,41 @@
+/*
+ * supplier_form.css
+ * Подключается через class Media в SupplierForm:
+ *   class Media:
+ *       css = {"all": ("shop/css/supplier_form.css",)}
+ *
+ * Django автоматически вставляет этот файл через {{ form.media }} в шаблоне.
+ */
+
+/* Подсветка FileField и URLField */
+.form-group input[type="url"] {
+    border-left: 3px solid #2196f3;
+}
+
+.form-group input[type="file"] {
+    border: 1px dashed #9c27b0;
+    padding: 8px;
+    background: #fdf8ff;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+/* Подсветка Textarea */
+.form-group textarea.form-textarea {
+    border-left: 3px solid #4caf50;
+    resize: vertical;
+}
+
+/* Метка «class Media» в заголовке формы */
+.form-card::before {
+    content: "✅ class Media загружен";
+    display: block;
+    background: #e8f5e9;
+    color: #2e7d32;
+    font-size: 0.78rem;
+    padding: 4px 10px;
+    border-radius: 4px;
+    margin-bottom: 14px;
+    font-weight: bold;
+    letter-spacing: 0.3px;
+}

@@ -2,7 +2,7 @@ import re
 
 from django import forms
 
-from .models import Category, Product, Review
+from .models import Category, Product, Review, Supplier
 
 # ─── Форма категории ───────────────────────────────────────────────────────
 
@@ -246,3 +246,147 @@ class ReviewForm(forms.ModelForm):
                 "Комментарий слишком короткий. Напишите хотя бы 10 символов."
             )
         return comment
+
+
+# ─── Форма поиска товаров ──────────────────────────────────────────────────
+
+
+class ProductSearchForm(forms.Form):
+    """
+    Обычная форма (не ModelForm) для поиска товаров.
+    Демонстрирует:
+      - forms.CharField(widget=forms.Textarea)
+      - form.is_valid() и form.cleaned_data (в views.py)
+    """
+
+    query = forms.CharField(
+        label="Поиск по названию",
+        max_length=100,
+        required=False,
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-input",
+                "placeholder": "Например: Наушники",
+                "autofocus": True,
+            }
+        ),
+    )
+    # ── forms.CharField(widget=forms.Textarea) — явная демонстрация ───────
+    notes = forms.CharField(
+        label="Заметки к поиску",
+        required=False,
+        widget=forms.Textarea(
+            attrs={
+                "class": "form-textarea",
+                "rows": 2,
+                "placeholder": "Любые заметки...",
+            }
+        ),
+        help_text="Демонстрация: forms.CharField(widget=forms.Textarea)",
+    )
+    max_price = forms.DecimalField(
+        label="Макс. цена (₽)",
+        required=False,
+        min_value=0,
+        widget=forms.NumberInput(attrs={"class": "form-input", "step": "0.01"}),
+    )
+
+
+# ─── Форма поставщика ──────────────────────────────────────────────────────
+
+
+class SupplierForm(forms.ModelForm):
+    """
+    ModelForm для модели Supplier.
+    Демонстрирует:
+      - fields — явный список полей
+      - exclude — альтернативный способ (закомментирован)
+      - widgets — кастомные виджеты для полей
+      - labels — русские подписи полей
+      - help_texts — подсказки под полями
+      - error_messages — кастомные тексты ошибок
+      - forms.CharField(widget=forms.Textarea) — явное поле вне Meta
+      - request.FILES — загрузка файла (в view)
+      - class Media — подключение CSS/JS через форму
+    """
+
+    # ── forms.CharField(widget=forms.Textarea) ────────────────────────────
+    notes = forms.CharField(
+        label="Примечания",
+        required=False,
+        max_length=500,
+        widget=forms.Textarea(
+            attrs={
+                "class": "form-textarea",
+                "rows": 3,
+                "placeholder": "Дополнительные заметки о поставщике...",
+            }
+        ),
+        help_text="Поле вне модели — forms.CharField(widget=forms.Textarea).",
+        error_messages={
+            "max_length": "Примечания слишком длинные (не более 500 символов)."
+        },
+    )
+
+    class Meta:
+        model = Supplier
+        # ── fields — явный список отображаемых полей ──────────────────────
+        fields = ["name", "contact_email", "phone", "website", "document"]
+        # ── exclude — альтернатива fields: исключить конкретные поля ──────
+        # exclude = ["id"]
+
+        # ── widgets — кастомные виджеты ───────────────────────────────────
+        widgets = {
+            "name": forms.TextInput(attrs={"class": "form-input", "autofocus": True}),
+            "contact_email": forms.EmailInput(
+                attrs={"class": "form-input", "placeholder": "info@company.ru"}
+            ),
+            "phone": forms.TextInput(
+                attrs={"class": "form-input", "placeholder": "+7 (___) ___-__-__"}
+            ),
+            "website": forms.URLInput(
+                attrs={"class": "form-input", "placeholder": "https://"}
+            ),
+            "document": forms.ClearableFileInput(attrs={"class": "form-input"}),
+        }
+        # ── labels — подписи полей ────────────────────────────────────────
+        labels = {
+            "name": "Название компании-поставщика",
+            "contact_email": "Контактный e-mail",
+            "phone": "Номер телефона",
+            "website": "Официальный сайт (URLField)",
+            "document": "Договор / документ (FileField)",
+        }
+        # ── help_texts — подсказки под полями ─────────────────────────────
+        help_texts = {
+            "website": "Полный URL, например https://supplier.ru — поле models.URLField().",
+            "document": "PDF, Word или другой документ — поле models.FileField.",
+        }
+        # ── error_messages — кастомные тексты ошибок ──────────────────────
+        error_messages = {
+            "name": {
+                "required": "Укажите название поставщика — это обязательное поле.",
+                "max_length": "Название слишком длинное (не более 200 символов).",
+            },
+            "contact_email": {
+                "invalid": "Введите корректный адрес e-mail.",
+            },
+            "website": {
+                "invalid": "Введите корректный URL (начинается с http:// или https://).",
+            },
+        }
+
+    # ── class Media — подключение статических файлов через форму ──────────
+    class Media:
+        css = {
+            "all": ("shop/css/supplier_form.css",),
+        }
+        js = ("shop/js/supplier_hint.js",)
+
+    def clean_name(self):
+        name = self.cleaned_data.get("name", "").strip()
+        if len(name) < 2:
+            raise forms.ValidationError(
+                "Название должно содержать не менее 2 символов."
+            )
+        return name

@@ -1,0 +1,127 @@
+{% extends 'shop/base.html' %}
+{% block title %}{{ title }} — ГарнитураМаркет{% endblock %}
+
+{% block extra_head %}
+  {# ─── class Media: форма сама подключает свои CSS и JS ─────────────── #}
+  {# {{ form.media }} рендерит теги <link> и <script> из class Media      #}
+  {{ form.media }}
+{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <h2>{{ title }}</h2>
+  <a href="{% url 'supplier_list' %}" class="btn btn-secondary">← Поставщики</a>
+</div>
+
+{# ─── Легенда демонстрируемых возможностей ───────────────────────────── #}
+<div style="background:#e8f4fd;border-left:4px solid #2196f3;padding:12px 16px;border-radius:4px;margin-bottom:20px;font-size:0.85rem;color:#1a237e;">
+  <strong>Что демонстрирует этот шаблон:</strong>
+  {% verbatim %}
+  <code>{{ field.errors }}</code> · <code>{{ field.label_tag }}</code> · <code>{{ field }}</code> ·
+  <code>{{ form.media }}</code>
+  {% endverbatim %}
+  · <code>enctype="multipart/form-data"</code> (request.FILES)
+</div>
+
+<div class="form-card" style="max-width:680px;">
+  {#
+    enctype="multipart/form-data" — ОБЯЗАТЕЛЬНО для форм с FileField.
+    Без него request.FILES будет пустым и файл не загрузится.
+  #}
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+
+    {# Общие ошибки формы (non_field_errors) #}
+    {% if form.non_field_errors %}
+    <div class="non-field-errors">
+      {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+    </div>
+    {% endif %}
+
+    {# ══════════════════════════════════════════════════════════════════
+       Явный рендеринг каждого поля через:
+         {{ form.FIELD.errors }}     — список ошибок поля
+         {{ form.FIELD.label_tag }}  — <label for="id_FIELD">Подпись:</label>
+         {{ form.FIELD }}            — виджет поля (<input>, <textarea> …)
+       ══════════════════════════════════════════════════════════════════ #}
+
+    {# ── Название ── #}
+    <div class="form-group">
+      {{ form.name.errors }}
+      {{ form.name.label_tag }}
+      {{ form.name }}
+      {% if form.name.help_text %}
+        <div class="help-text">{{ form.name.help_text }}</div>
+      {% endif %}
+    </div>
+
+    {# ── E-mail ── #}
+    <div class="form-group">
+      {{ form.contact_email.errors }}
+      {{ form.contact_email.label_tag }}
+      {{ form.contact_email }}
+    </div>
+
+    {# ── Телефон ── #}
+    <div class="form-group">
+      {{ form.phone.errors }}
+      {{ form.phone.label_tag }}
+      {{ form.phone }}
+    </div>
+
+    {# ── Сайт (URLField) ── #}
+    <div class="form-group">
+      {{ form.website.errors }}
+      {{ form.website.label_tag }}
+      {{ form.website }}
+      {% if form.website.help_text %}
+        <div class="help-text">{{ form.website.help_text }}</div>
+      {% endif %}
+    </div>
+
+    {# ── Документ (FileField + request.FILES) ── #}
+    <div class="form-group">
+      {{ form.document.errors }}
+      {{ form.document.label_tag }}
+      {{ form.document }}
+      {% if form.document.help_text %}
+        <div class="help-text">{{ form.document.help_text }}</div>
+      {% endif %}
+    </div>
+
+    {# ── Примечания (forms.CharField widget=Textarea) ── #}
+    <div class="form-group">
+      {{ form.notes.errors }}
+      {{ form.notes.label_tag }}
+      {{ form.notes }}
+      {% if form.notes.help_text %}
+        <div class="help-text">{{ form.notes.help_text }}</div>
+      {% endif %}
+    </div>
+
+    <div class="btn-row">
+      <button type="submit" class="btn btn-primary">💾 Сохранить</button>
+      <a href="{% url 'supplier_list' %}" class="btn btn-secondary">Отмена</a>
+    </div>
+  </form>
+</div>
+
+{# ─── Справка по ключевым концепциям ────────────────────────────────── #}
+<div style="background:#f9f9f9;border-radius:8px;padding:20px;margin-top:24px;max-width:680px;">
+  <h4 style="color:#1a1a2e;margin-bottom:12px;">📖 Ключевые концепции в этом шаблоне</h4>
+  <table class="table" style="font-size:0.82rem;">
+    <thead><tr><th>Концепция</th><th>Где используется</th></tr></thead>
+    <tbody>
+      {% verbatim %}
+      <tr><td><code>{{ form.name.errors }}</code></td><td>Ошибки конкретного поля</td></tr>
+      <tr><td><code>{{ form.name.label_tag }}</code></td><td>Тег &lt;label&gt; с атрибутом for</td></tr>
+      <tr><td><code>{{ form.name }}</code></td><td>Виджет поля (&lt;input&gt;, &lt;textarea&gt;…)</td></tr>
+      <tr><td><code>{{ form.media }}</code></td><td>CSS/JS из class Media (в &lt;head&gt;)</td></tr>
+      {% endverbatim %}
+      <tr><td><code>enctype="multipart/form-data"</code></td><td>Загрузка файлов (request.FILES)</td></tr>
+      <tr><td><code>forms.CharField(widget=Textarea)</code></td><td>Поле «Примечания»</td></tr>
+      <tr><td><code>fields, widgets, labels, help_texts, error_messages</code></td><td>Meta класс SupplierForm</td></tr>
+    </tbody>
+  </table>
+</div>
+{% endblock %}

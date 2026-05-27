@@ -1,0 +1,183 @@
+{% extends 'shop/base.html' %}
+{% block title %}Поиск товаров — ГарнитураМаркет{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <h2>🔍 Поиск товаров</h2>
+  <a href="{% url 'product_list' %}" class="btn btn-secondary">← Каталог</a>
+</div>
+
+{# ─── Форма поиска (GET) ─────────────────────────────────────────────── #}
+{# Используем стандартный цикл for field in form для рендеринга полей    #}
+<div class="form-card" style="max-width:700px;">
+  <form method="get" novalidate>
+    {% for field in form %}
+    <div class="form-group">
+      <label for="{{ field.id_for_label }}">
+        {{ field.label }}
+      </label>
+      {{ field }}
+      {% if field.help_text %}
+        <div class="help-text">{{ field.help_text }}</div>
+      {% endif %}
+      {% if field.errors %}
+        <ul class="errorlist">
+          {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+    </div>
+    {% endfor %}
+    <div class="btn-row">
+      <button type="submit" class="btn btn-primary">Найти</button>
+      <a href="{% url 'product_search' %}" class="btn btn-secondary">Сбросить</a>
+    </div>
+  </form>
+</div>
+
+{# ─── QuerySet-демо: результаты методов ─────────────────────────────── #}
+{% if qs_info %}
+<div style="background:#fff;border-radius:8px;padding:24px;margin-top:24px;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+  <h3 style="color:#1a1a2e;margin-bottom:16px;font-size:1.1rem;">
+    📊 QuerySet — результаты методов
+  </h3>
+
+  <table class="table" style="margin-bottom:20px;">
+    <thead>
+      <tr>
+        <th>Метод</th>
+        <th>Код</th>
+        <th>Результат</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>__icontains</strong></td>
+        <td><code>filter(name__icontains="{{ request.GET.query }}")</code></td>
+        <td>найдено записей: <strong>{{ qs_info.count }}</strong></td>
+      </tr>
+      <tr>
+        <td><strong>__contains</strong></td>
+        <td><code>filter(description__contains="{{ request.GET.query }}")</code></td>
+        <td>найдено в описании: <strong>{{ qs_info.contains_count }}</strong></td>
+      </tr>
+      <tr>
+        <td><strong>Chaining filters</strong></td>
+        <td><code>.filter(name__icontains=q).filter(available=True)</code></td>
+        <td>после цепочки: <strong>{{ qs_info.count }}</strong></td>
+      </tr>
+      <tr>
+        <td><strong>count()</strong></td>
+        <td><code>qs.count()</code></td>
+        <td><strong>{{ qs_info.count }}</strong></td>
+      </tr>
+      <tr>
+        <td><strong>exists()</strong></td>
+        <td><code>qs.exists()</code></td>
+        <td><strong>{{ qs_info.exists }}</strong></td>
+      </tr>
+      <tr>
+        <td><strong>Limiting [:10]</strong></td>
+        <td><code>qs[:10]</code></td>
+        <td>показано не более 10 записей</td>
+      </tr>
+    </tbody>
+  </table>
+
+  {# values() #}
+  <p style="font-weight:bold;margin-bottom:6px;">
+    <code>qs.values("name", "price")[:3]</code> — список словарей:
+  </p>
+  <ul style="margin-bottom:16px;padding-left:20px;">
+    {% for item in qs_info.values %}
+      <li style="font-family:monospace;font-size:0.85rem;">{{ item }}</li>
+    {% empty %}
+      <li style="color:#888;">— пусто —</li>
+    {% endfor %}
+  </ul>
+
+  {# values_list() #}
+  <p style="font-weight:bold;margin-bottom:6px;">
+    <code>qs.values_list("name", "price")[:5]</code> — список кортежей:
+  </p>
+  <ul style="margin-bottom:16px;padding-left:20px;">
+    {% for item in qs_info.values_list %}
+      <li style="font-family:monospace;font-size:0.85rem;">{{ item }}</li>
+    {% empty %}
+      <li style="color:#888;">— пусто —</li>
+    {% endfor %}
+  </ul>
+
+  {# values_list(flat=True) #}
+  <p style="font-weight:bold;margin-bottom:6px;">
+    <code>qs.values_list("name", flat=True)[:5]</code> — плоский список:
+  </p>
+  <p style="font-family:monospace;font-size:0.85rem;padding-left:20px;">
+    {% if qs_info.values_flat %}
+      [ {% for name in qs_info.values_flat %}"{{ name }}"{% if not forloop.last %}, {% endif %}{% endfor %} ]
+    {% else %}
+      — пусто —
+    {% endif %}
+  </p>
+</div>
+
+{# ─── Демо update() и delete() ──────────────────────────────────────── #}
+<div style="background:#fff8f0;border:1px solid #f0c040;border-radius:8px;padding:24px;margin-top:16px;">
+  <h3 style="color:#1a1a2e;margin-bottom:8px;font-size:1.05rem;">
+    ⚙️ Демонстрация <code>update()</code> и <code>delete()</code>
+  </h3>
+  <p style="color:#555;font-size:0.88rem;margin-bottom:14px;">
+    Нажмите кнопку — будет создан временный товар, к нему применится
+    <code>update()</code>, затем <code>delete()</code>. Реальные данные не затрагиваются.
+  </p>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="query" value="{{ request.GET.query }}">
+    <button type="submit" name="action" value="qs_demo" class="btn btn-primary">
+      ▶ Запустить демо create → update → delete
+    </button>
+  </form>
+  <div style="margin-top:14px;font-size:0.82rem;color:#666;">
+    <strong>Код в views.py:</strong><br>
+    <code style="display:block;background:#f5f5f5;padding:8px;border-radius:4px;margin-top:6px;line-height:1.6;">
+      tmp = Product(...); tmp.save() &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# create()<br>
+      Product.objects.filter(pk=tmp.pk).update(available=True) &nbsp;# update()<br>
+      Product.objects.filter(pk=tmp.pk).delete() &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;# delete()
+    </code>
+  </div>
+</div>
+{% endif %}
+
+{# ─── Результаты поиска ──────────────────────────────────────────────── #}
+{% if results %}
+<div style="margin-top:24px;">
+  <h3 style="color:#1a1a2e;margin-bottom:12px;">
+    Найдено товаров: {{ qs_info.count }} (показаны первые 10)
+  </h3>
+  <table class="table">
+    <thead>
+      <tr>
+        <th>Название</th>
+        <th>Категория</th>
+        <th>Бренд</th>
+        <th>Цена</th>
+        <th>Остаток</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for product in results %}
+      <tr>
+        <td><a href="{% url 'product_detail' product.slug %}">{{ product.name }}</a></td>
+        <td>{{ product.category|default:"—" }}</td>
+        <td>{{ product.brand|default:"—" }}</td>
+        <td>{{ product.price }} ₽</td>
+        <td>{{ product.stock }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% elif request.GET.query %}
+<p style="color:#888;margin-top:20px;">По запросу «{{ request.GET.query }}» ничего не найдено.</p>
+{% endif %}
+
+{% endblock %}
