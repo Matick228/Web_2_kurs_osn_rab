@@ -354,6 +354,14 @@ class Supplier(models.Model):
     name = models.CharField("Название поставщика", max_length=200)
     contact_email = models.EmailField("Email", blank=True)
     phone = models.CharField("Телефон", max_length=20, blank=True)
+    # ── URLField: сайт поставщика ─────────────────────────────────────────
+    website = models.URLField("Сайт поставщика", blank=True)
+    # ── FileField: договор/документ поставщика ────────────────────────────
+    document = models.FileField(
+        "Договор / документ",
+        upload_to="suppliers/docs/%Y/",
+        blank=True,
+    )
 
     class Meta:
         verbose_name = "Поставщик"
