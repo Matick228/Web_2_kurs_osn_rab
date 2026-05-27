@@ -1,0 +1,401 @@
+{% extends 'shop/base.html' %}
+{% block title %}ГарнитураМаркет — Лучший звук для вашей жизни{% endblock %}
+
+{% block extra_head %}
+<style>
+/* ═══════════════════════════════════════════════════════════
+   ГЛАВНАЯ СТРАНИЦА — стили
+═══════════════════════════════════════════════════════════ */
+
+/* ── Hero ──────────────────────────────────────────────── */
+.hero {
+  background: linear-gradient(135deg, #1a1a2e 0%, #16213e 55%, #0f3460 100%);
+  color: #fff;
+  padding: 70px 20px 50px;
+  text-align: center;
+  margin: -30px -20px 0;   /* вылезает за .container */
+}
+.hero-emoji { font-size: 3rem; margin-bottom: 12px; }
+.hero h1 { font-size: 2.4rem; font-weight: 800; margin-bottom: 10px; letter-spacing: -0.5px; }
+.hero p  { font-size: 1.1rem; color: rgba(255,255,255,.7); margin-bottom: 32px; }
+
+.search-wrap { display:flex; max-width:600px; margin:0 auto 32px; border-radius:10px; overflow:hidden; box-shadow:0 4px 20px rgba(0,0,0,.4); }
+.search-wrap input  { flex:1; padding:16px 20px; font-size:1rem; border:none; outline:none; font-family:inherit; }
+.search-wrap button { padding:16px 28px; background:#e94560; color:#fff; border:none; cursor:pointer; font-size:1rem; font-weight:bold; transition:background .2s; }
+.search-wrap button:hover { background:#c73652; }
+
+.hero-stats { display:flex; justify-content:center; gap:40px; flex-wrap:wrap; }
+.hs-item { text-align:center; }
+.hs-num  { font-size:1.6rem; font-weight:800; color:#e94560; }
+.hs-lbl  { font-size:0.78rem; color:rgba(255,255,255,.55); text-transform:uppercase; letter-spacing:.5px; }
+
+/* ── Секция ────────────────────────────────────────────── */
+.section { padding:40px 0 10px; }
+.section-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:10px; }
+.section-title { font-size:1.3rem; font-weight:700; color:#1a1a2e; display:flex; align-items:center; gap:8px; }
+.section-link  { font-size:0.88rem; color:#e94560; text-decoration:none; }
+.section-link:hover { text-decoration:underline; }
+
+/* ── Поиск: результаты ────────────────────────────────── */
+.search-results-box { background:#fff3f5; border:1px solid #f5c6d0; border-radius:10px; padding:20px 24px; margin:24px 0 0; }
+.search-results-box h3 { color:#c62828; margin-bottom:14px; font-size:1.05rem; }
+
+/* ── Карточка товара ────────────────────────────────────── */
+.products-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:18px; }
+.pcard { background:#fff; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,.07); overflow:hidden; display:flex; flex-direction:column; transition:transform .2s, box-shadow .2s; }
+.pcard:hover { transform:translateY(-4px); box-shadow:0 8px 20px rgba(0,0,0,.12); }
+.pcard-img { width:100%; height:160px; background:#f0f2f5; display:flex; align-items:center; justify-content:center; font-size:3rem; overflow:hidden; color:#bbb; }
+.pcard-img img { width:100%; height:100%; object-fit:cover; }
+.pcard-body { padding:14px 16px; flex:1; display:flex; flex-direction:column; gap:5px; }
+.pcard-name  { font-size:.95rem; font-weight:700; color:#1a1a2e; line-height:1.3; }
+.pcard-meta  { font-size:.78rem; color:#888; }
+.pcard-price { font-size:1.2rem; font-weight:800; color:#e94560; margin-top:auto; padding-top:6px; }
+.pcard-foot  { padding:10px 16px; border-top:1px solid #f5f5f5; }
+.pcard-foot a { display:block; text-align:center; padding:8px; background:#e94560; color:#fff; border-radius:6px; font-size:.85rem; text-decoration:none; transition:background .2s; }
+.pcard-foot a:hover { background:#c73652; }
+
+/* ── Рейтинг звёздами ───────────────────────────────────── */
+.stars { color:#ffc107; font-size:.9rem; letter-spacing:1px; }
+.rating-val { font-size:.8rem; color:#555; margin-left:4px; }
+.review-cnt { font-size:.75rem; color:#aaa; }
+
+/* ── Топ-рейтинг список ─────────────────────────────────── */
+.top-wrap { display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:start; }
+@media(max-width:700px){ .top-wrap { grid-template-columns:1fr; } }
+
+.top-list { display:flex; flex-direction:column; gap:10px; }
+.top-item { display:flex; align-items:center; gap:14px; background:#fff; border-radius:10px; padding:12px 16px; box-shadow:0 1px 6px rgba(0,0,0,.06); text-decoration:none; color:inherit; transition:box-shadow .2s; }
+.top-item:hover { box-shadow:0 4px 14px rgba(0,0,0,.12); }
+.top-rank { font-size:1.3rem; font-weight:800; color:#e94560; min-width:28px; text-align:center; }
+.top-img  { width:52px; height:52px; border-radius:8px; background:#f0f2f5; display:flex; align-items:center; justify-content:center; font-size:1.6rem; overflow:hidden; flex-shrink:0; }
+.top-img img { width:100%; height:100%; object-fit:cover; }
+.top-info { flex:1; min-width:0; }
+.top-name  { font-size:.9rem; font-weight:700; color:#1a1a2e; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.top-price { font-size:.85rem; font-weight:700; color:#e94560; }
+
+/* ── Товар дня ──────────────────────────────────────────── */
+.deal-card { background:linear-gradient(135deg,#fff8f0,#fff); border:2px solid #ffd180; border-radius:14px; padding:24px; position:relative; overflow:hidden; }
+.deal-badge { position:absolute; top:16px; right:16px; background:#ff9800; color:#fff; font-size:.75rem; font-weight:700; padding:4px 10px; border-radius:20px; text-transform:uppercase; letter-spacing:.5px; }
+.deal-emoji { font-size:3.5rem; margin-bottom:8px; }
+.deal-name  { font-size:1.1rem; font-weight:800; color:#1a1a2e; margin-bottom:6px; }
+.deal-desc  { font-size:.83rem; color:#666; margin-bottom:12px; line-height:1.5; }
+.deal-price { font-size:1.5rem; font-weight:800; color:#e94560; margin-bottom:14px; }
+.deal-card .btn-deal { display:block; text-align:center; padding:10px; background:#e94560; color:#fff; border-radius:8px; text-decoration:none; font-weight:700; font-size:.9rem; transition:background .2s; }
+.deal-card .btn-deal:hover { background:#c73652; }
+.deal-logic-note { font-size:.72rem; color:#aaa; margin-top:10px; font-style:italic; }
+
+/* ── Категории ──────────────────────────────────────────── */
+.cat-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:14px; }
+.cat-card { background:#fff; border-radius:12px; padding:22px 14px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,.06); text-decoration:none; color:#1a1a2e; transition:transform .2s, box-shadow .2s; }
+.cat-card:hover { transform:translateY(-4px); box-shadow:0 6px 16px rgba(0,0,0,.12); }
+.cat-emoji { font-size:2.4rem; margin-bottom:8px; }
+.cat-name  { font-size:.88rem; font-weight:700; line-height:1.3; }
+.cat-count { font-size:.75rem; color:#aaa; margin-top:4px; }
+
+/* ── Бренды ─────────────────────────────────────────────── */
+.brands-row { display:flex; flex-wrap:wrap; gap:10px; }
+.brand-pill { background:#fff; border:1px solid #e0e0e0; border-radius:20px; padding:8px 18px; font-size:.88rem; font-weight:600; color:#1a1a2e; text-decoration:none; display:flex; align-items:center; gap:6px; transition:all .2s; }
+.brand-pill:hover { background:#1a1a2e; color:#fff; border-color:#1a1a2e; }
+.brand-cnt { font-size:.75rem; color:#888; }
+.brand-pill:hover .brand-cnt { color:#ddd; }
+
+/* ── Недавно просматривали ──────────────────────────────── */
+.recently-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:14px; }
+
+/* ── Пустые состояния ───────────────────────────────────── */
+.empty-hint { text-align:center; padding:30px; color:#bbb; font-size:.9rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{# ═══════════════════════════════════════════════════════════
+   HERO — поиск + статистика
+═══════════════════════════════════════════════════════════ #}
+<div class="hero">
+  <div class="hero-emoji">🎧</div>
+  <h1>ГарнитураМаркет</h1>
+  <p>Профессиональная аудиотехника для работы, студии и жизни</p>
+
+  {# Поиск на главной — GET ?q= #}
+  <form method="get" action="">
+    <div class="search-wrap">
+      <input type="text" name="q" value="{{ search_query }}"
+             placeholder="Найти товар, бренд или категорию…" autocomplete="off">
+      <button type="submit">🔍 Найти</button>
+    </div>
+  </form>
+
+  {# Статистика — агрегатные функции: COUNT, AVG, MAX #}
+  <div class="hero-stats">
+    <div class="hs-item">
+      <div class="hs-num">{{ stats.total }}</div>
+      <div class="hs-lbl">товаров</div>
+    </div>
+    <div class="hs-item">
+      <div class="hs-num">{{ stats.categories_count }}</div>
+      <div class="hs-lbl">категорий</div>
+    </div>
+    <div class="hs-item">
+      <div class="hs-num">{{ stats.brands_count }}</div>
+      <div class="hs-lbl">брендов</div>
+    </div>
+    <div class="hs-item">
+      <div class="hs-num">{{ stats.avg_price|floatformat:0 }} ₽</div>
+      <div class="hs-lbl">средняя цена</div>
+    </div>
+    <div class="hs-item">
+      <div class="hs-num">{{ stats.reviews_count }}</div>
+      <div class="hs-lbl">отзывов</div>
+    </div>
+  </div>
+</div>
+
+{# ═══════════════════════════════════════════════════════════
+   РЕЗУЛЬТАТЫ ПОИСКА (если есть запрос)
+═══════════════════════════════════════════════════════════ #}
+{% if search_query %}
+<div class="search-results-box" style="margin-top:30px;">
+  <h3>
+    🔍 Результаты поиска: «{{ search_query }}»
+    {% if search_results %}
+      — найдено {{ search_results|length }} товар(ов)
+    {% else %}
+      — ничего не найдено
+    {% endif %}
+  </h3>
+  {% if search_results %}
+  <div class="products-grid">
+    {% for p in search_results %}
+    <div class="pcard">
+      <div class="pcard-img">
+        {% if p.images.first %}<img src="{{ p.images.first.image.url }}" alt="{{ p.name }}">
+        {% else %}🎧{% endif %}
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-name">{{ p.name }}</div>
+        <div class="pcard-meta">{{ p.brand|default:"" }}{% if p.brand and p.category %} · {% endif %}{{ p.category|default:"" }}</div>
+        <div class="pcard-price">{{ p.price|floatformat:0 }} ₽</div>
+      </div>
+      <div class="pcard-foot"><a href="{% url 'product_detail' p.slug %}">Подробнее →</a></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="empty-hint">Попробуйте другой запрос или посмотрите <a href="{% url 'product_list' %}">весь каталог</a>.</p>
+  {% endif %}
+</div>
+{% endif %}
+
+{# ═══════════════════════════════════════════════════════════
+   ВИДЖЕТ 1: НОВИНКИ
+   QuerySet: filter(available=True).exclude(stock=0).order_by('-created_at')[:6]
+═══════════════════════════════════════════════════════════ #}
+<div class="section">
+  <div class="section-head">
+    <div class="section-title">🆕 Новинки каталога</div>
+    <a href="{% url 'product_list' %}" class="section-link">Весь каталог →</a>
+  </div>
+  {% if new_arrivals %}
+  <div class="products-grid">
+    {% for p in new_arrivals %}
+    <div class="pcard">
+      <div class="pcard-img">
+        {% if p.images.first %}<img src="{{ p.images.first.image.url }}" alt="{{ p.name }}">
+        {% elif p.category.name == "Наушники" %}🎧
+        {% elif p.category.name == "Колонки" %}🔊
+        {% elif p.category.name == "Микрофоны" %}🎙️
+        {% elif p.category.name == "DJ-оборудование" %}🎛️
+        {% elif p.category.name == "Звуковые карты" %}🔌
+        {% elif p.category.name == "Студийный монитор" %}📻
+        {% else %}🎵{% endif %}
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-name">{{ p.name }}</div>
+        <div class="pcard-meta">
+          {% if p.brand %}{{ p.brand }}{% endif %}
+          {% if p.brand and p.category %} · {% endif %}
+          {% if p.category %}{{ p.category }}{% endif %}
+        </div>
+        <div style="font-size:.75rem; color:#aaa;">
+          {{ p.created_at|date:"d.m.Y" }}
+          &nbsp;·&nbsp; склад: {{ p.stock }} шт.
+        </div>
+        <div class="pcard-price">{{ p.price|floatformat:0 }} ₽</div>
+      </div>
+      <div class="pcard-foot"><a href="{% url 'product_detail' p.slug %}">Подробнее →</a></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="empty-hint">Товаров пока нет. <a href="{% url 'product_create' %}">Добавить первый →</a></p>
+  {% endif %}
+</div>
+
+{# ═══════════════════════════════════════════════════════════
+   ВИДЖЕТ 2: ТОП ПО РЕЙТИНГУ  +  ВИДЖЕТ 3: ТОВАР ДНЯ
+   QuerySet: annotate(avg_rating=Avg('reviews__rating')).order_by('-avg_rating')[:5]
+   Бизнес-логика: лучший рейтинг при минимальной цене
+═══════════════════════════════════════════════════════════ #}
+<div class="section">
+  <div class="section-head">
+    <div class="section-title">⭐ Топ по рейтингу покупателей</div>
+    <a href="{% url 'product_list' %}" class="section-link">Все товары →</a>
+  </div>
+
+  <div class="top-wrap">
+    {# Топ-5 список #}
+    <div class="top-list">
+      {% for p in top_rated %}
+      <a href="{% url 'product_detail' p.slug %}" class="top-item">
+        <div class="top-rank">{{ forloop.counter }}</div>
+        <div class="top-img">
+          {% if p.images.first %}<img src="{{ p.images.first.image.url }}" alt="{{ p.name }}">
+          {% elif p.category.name == "Наушники" %}🎧
+          {% elif p.category.name == "Колонки" %}🔊
+          {% elif p.category.name == "Микрофоны" %}🎙️
+          {% else %}🎵{% endif %}
+        </div>
+        <div class="top-info">
+          <div class="top-name">{{ p.name }}</div>
+          <div>
+            <span class="stars">
+              {% with r=p.avg_rating|floatformat:0 %}
+                {% if r >= "5" %}★★★★★
+                {% elif r >= "4" %}★★★★☆
+                {% elif r >= "3" %}★★★☆☆
+                {% elif r >= "2" %}★★☆☆☆
+                {% else %}★☆☆☆☆{% endif %}
+              {% endwith %}
+            </span>
+            <span class="rating-val">{{ p.avg_rating|floatformat:1 }}</span>
+            <span class="review-cnt">({{ p.review_count }} отз.)</span>
+          </div>
+          <div class="top-price">{{ p.price|floatformat:0 }} ₽</div>
+        </div>
+      </a>
+      {% empty %}
+      <p class="empty-hint">Отзывов ещё нет. Будьте первым!</p>
+      {% endfor %}
+    </div>
+
+    {# Товар дня — бизнес-логика #}
+    {% if deal_of_day %}
+    <div class="deal-card">
+      <div class="deal-badge">🏆 Товар дня</div>
+      <div class="deal-emoji">
+        {% if deal_of_day.category.name == "Наушники" %}🎧
+        {% elif deal_of_day.category.name == "Колонки" %}🔊
+        {% elif deal_of_day.category.name == "Микрофоны" %}🎙️
+        {% elif deal_of_day.category.name == "DJ-оборудование" %}🎛️
+        {% else %}🎵{% endif %}
+      </div>
+      <div class="deal-name">{{ deal_of_day.name }}</div>
+      <div>
+        <span class="stars">
+          {% with r=deal_of_day.avg_rating|floatformat:0 %}
+            {% if r >= "5" %}★★★★★
+            {% elif r >= "4" %}★★★★☆
+            {% elif r >= "3" %}★★★☆☆
+            {% else %}★★☆☆☆{% endif %}
+          {% endwith %}
+        </span>
+        <span class="rating-val">{{ deal_of_day.avg_rating|floatformat:1 }} / 5.0</span>
+      </div>
+      <div class="deal-desc">{{ deal_of_day.description|truncatewords:18 }}</div>
+      <div class="deal-price">{{ deal_of_day.price|floatformat:0 }} ₽</div>
+      <a href="{% url 'product_detail' deal_of_day.slug %}" class="btn-deal">Смотреть товар</a>
+      <div class="deal-logic-note">
+        💡 Бизнес-логика: товар с наилучшим рейтингом при минимальной цене<br>
+        (order_by('-avg_rating', 'price').first())
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{# ═══════════════════════════════════════════════════════════
+   ВИДЖЕТ 4: КАТЕГОРИИ
+   QuerySet: Category.objects.all().annotate(product_count=Count('products')).order_by('-product_count')
+═══════════════════════════════════════════════════════════ #}
+<div class="section">
+  <div class="section-head">
+    <div class="section-title">📂 Категории товаров</div>
+    <a href="{% url 'category_list' %}" class="section-link">Управление категориями →</a>
+  </div>
+  <div class="cat-grid">
+    {% for cat in categories %}
+    <a href="{% url 'product_list' %}?category={{ cat.slug }}" class="cat-card">
+      <div class="cat-emoji">
+        {% if cat.name == "Наушники" %}🎧
+        {% elif cat.name == "Колонки" %}🔊
+        {% elif cat.name == "Микрофоны" %}🎙️
+        {% elif cat.name == "Аксессуары" %}🔌
+        {% elif cat.name == "Усилители" %}⚡
+        {% elif cat.name == "Звуковые карты" %}💻
+        {% elif cat.name == "DJ-оборудование" %}🎛️
+        {% elif cat.name == "Студийный монитор" %}📻
+        {% elif cat.name == "Кабели и переходники" %}🔗
+        {% elif cat.name == "Стойки и крепления" %}🗜️
+        {% else %}📦{% endif %}
+      </div>
+      <div class="cat-name">{{ cat.name }}</div>
+      <div class="cat-count">{{ cat.product_count }} товар{{ cat.product_count|pluralize:",,ов" }}</div>
+    </a>
+    {% endfor %}
+  </div>
+</div>
+
+{# ═══════════════════════════════════════════════════════════
+   ВИДЖЕТ 5: ПОПУЛЯРНЫЕ БРЕНДЫ
+   QuerySet: Brand.objects.filter(products__available=True).distinct().annotate(Count)
+═══════════════════════════════════════════════════════════ #}
+<div class="section" style="padding-bottom:30px;">
+  <div class="section-head">
+    <div class="section-title">🏢 Популярные бренды</div>
+  </div>
+  <div class="brands-row">
+    {% for brand in popular_brands %}
+    <a href="{% url 'product_list' %}?brand={{ brand.pk }}" class="brand-pill">
+      {{ brand.name }}
+      <span class="brand-cnt">({{ brand.product_count }})</span>
+    </a>
+    {% empty %}
+    <p class="empty-hint">Бренды не добавлены.</p>
+    {% endfor %}
+  </div>
+</div>
+
+{# ═══════════════════════════════════════════════════════════
+   ВИДЖЕТ 6: ВАМ МОЖЕТ ПОНРАВИТЬСЯ (бизнес-логика по сессии)
+═══════════════════════════════════════════════════════════ #}
+{% if recently_viewed %}
+<div class="section">
+  <div class="section-head">
+    <div class="section-title">🔄 Вам может понравиться</div>
+    <span style="font-size:.8rem; color:#aaa;">На основе вашей истории просмотров</span>
+  </div>
+  <div class="recently-grid">
+    {% for p in recently_viewed %}
+    <div class="pcard">
+      <div class="pcard-img">
+        {% if p.images.first %}<img src="{{ p.images.first.image.url }}" alt="{{ p.name }}">
+        {% else %}🎵{% endif %}
+      </div>
+      <div class="pcard-body">
+        <div class="pcard-name">{{ p.name }}</div>
+        <div class="pcard-meta">{{ p.category|default:"" }}</div>
+        <div class="pcard-price">{{ p.price|floatformat:0 }} ₽</div>
+      </div>
+      <div class="pcard-foot"><a href="{% url 'product_detail' p.slug %}">Смотреть →</a></div>
+    </div>
+    {% endfor %}
+  </div>
+  <p style="font-size:.72rem; color:#bbb; margin-top:12px; font-style:italic;">
+    💡 Бизнес-логика: товары из той же категории, что последний просмотренный,
+    исключая уже просмотренные (filter + exclude + session)
+  </p>
+</div>
+{% endif %}
+
+{% endblock %}

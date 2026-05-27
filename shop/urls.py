@@ -5,7 +5,8 @@ from . import views
 
 urlpatterns = [
     # ── Каталог ────────────────────────────────────────────────────────────
-    path("", views.product_list, name="product_list"),
+    path("", views.home, name="home"),
+    path("catalog/", views.product_list, name="product_list"),
     path("product/<slug:slug>/", views.product_detail, name="product_detail"),
     # ── CRUD: Товар ────────────────────────────────────────────────────────
     path("products/create/", views.product_create, name="product_create"),
@@ -31,7 +32,7 @@ urlpatterns = [
     ),
     path(
         "logout/",
-        auth_views.LogoutView.as_view(next_page="product_list"),
+        auth_views.LogoutView.as_view(next_page="home"),
         name="logout",
     ),
 ]

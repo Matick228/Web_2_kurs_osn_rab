@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.forms import UserCreationForm
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
-from django.db.models import Avg, Max
+from django.db.models import Avg, Count, Max, Min, Q, Sum
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -15,7 +15,9 @@ from .forms import (
     ReviewForm,
     SupplierForm,
 )
-from .models import Category, Customer, Product, Supplier
+from .models import Brand, Category, Customer, Product, Review, Supplier
+
+# ─── Главная страница ──────────────────────────────────────────────────────
 
 # ─── Каталог ───────────────────────────────────────────────────────────────
 
@@ -503,5 +505,150 @@ def supplier_create(request):
         {
             "form": form,
             "title": "Добавить поставщика",
+        },
+    )
+
+
+# ─── Главная страница ──────────────────────────────────────────────────────
+
+
+def home(request):
+    """
+    Главная страница ГарнитураМаркет.
+
+    Цели страницы:
+      1. Найти нужный товар — поиск + каталог по категориям
+      2. Оценить лучшие товары — топ по рейтингам покупателей
+      3. Узнать о новинках — последние поступления в каталог
+
+    QuerySet-демонстрация:
+      filter()   → new_arrivals: filter(available=True)
+      exclude()  → new_arrivals: exclude(stock=0)
+      order_by() → new_arrivals: order_by('-created_at')
+      all()      → categories: Category.objects.all()
+      distinct() → popular_brands: .distinct()
+      Aggregate  → stats: Count, Avg, Max, Min, Sum
+
+    Бизнес-логика:
+      1. «Товар дня» — лучший рейтинг при минимальной цене в своём сегменте
+      2. «Вам может понравиться» — рекомендации по истории просмотров из сессии
+    """
+
+    # ── 1. Статистика магазина — агрегатные функции COUNT / AVG / MAX / MIN / SUM
+    stats = Product.objects.aggregate(
+        total=Count("id"),
+        avg_price=Avg("price"),
+        max_price=Max("price"),
+        min_price=Min("price"),
+        total_stock=Sum("stock"),
+    )
+    stats["categories_count"] = Category.objects.count()
+    stats["reviews_count"] = Review.objects.count()
+    stats["brands_count"] = (
+        Brand.objects.filter(products__available=True).distinct().count()
+    )
+
+    # ── 2. Новинки — filter() + exclude() + order_by() + Limiting [:6]
+    new_arrivals = (
+        Product.objects.filter(available=True)  # filter()
+        .exclude(stock=0)  # exclude()
+        .select_related("category", "brand")
+        .prefetch_related("images", "tags")
+        .order_by("-created_at")[
+              # order_by()
+            :6
+        ]  # Limiting QuerySet
+    )
+
+    # ── 3. Топ по рейтингу — annotate(Avg) + order_by
+    top_rated = (
+        Product.objects.filter(available=True)
+        .annotate(
+            avg_rating=Avg("reviews__rating"),
+            review_count=Count("reviews"),
+        )
+        .filter(review_count__gt=0)
+        .select_related("category", "brand")
+        .prefetch_related("images")
+        .order_by("-avg_rating", "-review_count")[:5]
+    )
+
+    # ── 4. Категории — all() + annotate(Count)
+    categories = (
+        Category.objects.all()
+        .annotate(  # all()
+            product_count=Count("products", filter=Q(products__available=True))
+        )
+        .order_by("-product_count")
+    )
+
+    # ── 5. Популярные бренды — filter() + distinct()
+    popular_brands = (
+        Brand.objects.filter(products__available=True)  # filter()
+        .annotate(product_count=Count("products", distinct=True))
+        .distinct()  # distinct()
+        .order_by("-product_count")[:6]
+    )
+
+    # ── Бизнес-логика 1: Товар дня ─────────────────────────────────────────
+    # Лучший рейтинг + при этом минимальная цена (лучшее соотношение цена/качество)
+    deal_of_day = (
+        Product.objects.filter(available=True)
+        .annotate(avg_rating=Avg("reviews__rating"))
+        .filter(avg_rating__isnull=False)
+        .select_related("category", "brand")
+        .prefetch_related("images")
+        .order_by("-avg_rating", "price")
+        .first()
+    )
+
+    # ── Бизнес-логика 2: Рекомендации по истории просмотров (сессия) ───────
+    recently_viewed_slugs = request.session.get("recently_viewed", [])
+    recently_viewed = []
+    if recently_viewed_slugs:
+        # Показываем товары из той же категории, что последний просмотренный,
+        # исключая уже просмотренные
+        last_slug = recently_viewed_slugs[0]
+        last_product = Product.objects.filter(slug=last_slug).first()
+        if last_product and last_product.category:
+            recently_viewed = list(
+                Product.objects.filter(
+                    available=True,
+                    category=last_product.category,
+                )
+                .exclude(slug__in=recently_viewed_slugs)
+                .select_related("category", "brand")
+                .prefetch_related("images")[:4]
+            )
+
+    # ── Поиск на главной (GET ?q=) ──────────────────────────────────────────
+    search_query = request.GET.get("q", "").strip()
+    search_results = []
+    if search_query:
+        search_results = list(
+            Product.objects.filter(available=True)
+            .filter(
+                Q(name__icontains=search_query)
+                | Q(description__icontains=search_query)
+                | Q(brand__name__icontains=search_query)
+                | Q(category__name__icontains=search_query)
+            )
+            .select_related("category", "brand")
+            .prefetch_related("images")[:8]
+        )
+
+    return render(
+        request,
+        "shop/home.html",
+        {
+            "stats": stats,
+            "new_arrivals": new_arrivals,
+            "top_rated": top_rated,
+            "categories": categories,
+            "popular_brands": popular_brands,
+            "deal_of_day": deal_of_day,
+            "recently_viewed": recently_viewed,
+            "search_query": search_query,
+            "search_results": search_results,
         },
     )
